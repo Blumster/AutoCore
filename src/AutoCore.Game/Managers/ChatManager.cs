@@ -12,7 +12,7 @@ public class ChatManager : Singleton<ChatManager>
         var chatPacket = new ChatPacket();
         chatPacket.Read(reader);
 
-        if (chatPacket.Message.StartsWith("/"))
+        if (chatPacket.Message.StartsWith('/'))
             return;
 
         connection.SendGamePacket(chatPacket);
@@ -25,7 +25,7 @@ public class ChatManager : Singleton<ChatManager>
         var broadcastPacket = new BroadcastPacket();
         broadcastPacket.Read(reader);
 
-        if (broadcastPacket.Message.StartsWith("/"))
+        if (broadcastPacket.Message.StartsWith('/'))
             return;
 
         connection.SendGamePacket(broadcastPacket);
