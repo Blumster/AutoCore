@@ -11,6 +11,10 @@ public class ChatManager : Singleton<ChatManager>
     {
         var chatPacket = new ChatPacket();
         chatPacket.Read(reader);
+
+        if (chatPacket.Message.StartsWith("/"))
+            return;
+
         connection.SendGamePacket(chatPacket);
 
         // TODO: later: handle chat commands and send the chat packet to the proper recipient(s)
@@ -20,6 +24,10 @@ public class ChatManager : Singleton<ChatManager>
     {
         var broadcastPacket = new BroadcastPacket();
         broadcastPacket.Read(reader);
+
+        if (broadcastPacket.Message.StartsWith("/"))
+            return;
+
         connection.SendGamePacket(broadcastPacket);
 
         // TODO: later: handle chat commands and send the chat packet to the proper recipient(s)
