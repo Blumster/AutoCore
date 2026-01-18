@@ -58,7 +58,7 @@ public partial class SectorServer : BaseServer, ILoopable
             if (Interface == null)
                 return;
 
-            Interface.Pulse();
+            Interface.Pulse();            
         }
     }
 

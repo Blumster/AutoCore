@@ -120,7 +120,6 @@ public abstract class ClonedObjectBase
     public void LoadCloneBase(int cbid)
     {
         CloneBaseObject = AssetManager.Instance.GetCloneBase<CloneBaseObject>(cbid);
-
         Value = CloneBaseObject.CloneBaseSpecific.BaseValue;
         //GameMass = CloneBaseObject.SimpleObjectSpecific.Mass;
         IsInvincible = ((CloneBaseObject.SimpleObjectSpecific.Flags >> 12) & 1) != 0;
@@ -185,7 +184,7 @@ public abstract class ClonedObjectBase
         }
     }
 
-    public void OnDeath(DeathType deathType)
+    public  void OnDeath(DeathType deathType)
     {
         //TimeOfDeath = Environment.TickCount; // TODO: linux time or what?
         Ghost?.SetMaskBits(8);
@@ -231,9 +230,8 @@ public abstract class ClonedObjectBase
 
             case CloneBaseObjectType.Weapon:
                 return new Weapon();
-
             default:
-                Logger.WriteLog(LogType.Error, $"Creating object of type {cloneBase.Type} is not yet supported! CBID: {cbid}");
+                Logger.WriteLog(LogType.Debug, $"Creating object of type {cloneBase.Type} is not yet supported! CBID: {cbid}");
                 return null;
         }
     }

@@ -4,6 +4,7 @@ namespace AutoCore.Game.Entities;
 
 using AutoCore.Database.Char;
 using AutoCore.Database.Char.Models;
+using AutoCore.Game.Managers;
 using AutoCore.Game.Map;
 using AutoCore.Game.Packets.Sector;
 using AutoCore.Game.Structures;
@@ -38,8 +39,10 @@ public class Character : Creature
     public int LastTownId => DBData.LastTownId;
     public int LastStationMapId => DBData.LastStationMapId;
     public int LastStationId => DBData.LastStationId;
-    public byte Level => DBData.Level;
+    public new byte Level => DBData.Level;
     #endregion
+
+    public override byte GetLevel() => Level;
 
     #region Database Clan Data
     private ClanMember ClanMemberDBData { get; set; }
@@ -62,6 +65,11 @@ public class Character : Creature
         OwningConnection = owningConnection;
     }
 
+    /// <summary>
+    /// Updates the character's level in-memory. Does not persist to database. For Testing purposes only.
+    /// </summary>
+    public void SetLevel(byte level) => DBData.Level = level;
+
     public override Character GetAsCharacter() => this;
     public override Character GetSuperCharacter(bool includeSummons) => this;
 
@@ -80,9 +88,12 @@ public class Character : Creature
         Position = new(DBData.PositionX, DBData.PositionY, DBData.PositionZ);
         Rotation = new(DBData.RotationX, DBData.RotationY, DBData.RotationZ, DBData.RotationW);
 
-        HP = MaxHP = CloneBaseObject.SimpleObjectSpecific.MaxHitPoint;
         Faction = CloneBaseObject.SimpleObjectSpecific.Faction;
         TeamFaction = CloneBaseObject.SimpleObjectSpecific.Faction;
+
+        // Character HP is not used by the client for the HUD (vehicle HP is).
+        // Keep whatever the clonebase specifies so packets remain sane.
+        HP = MaxHP = CloneBaseObject.SimpleObjectSpecific.MaxHitPoint;
 
         // TODO: set up stuff, fields, baseclasses, etc
 

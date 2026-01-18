@@ -1,9 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿﻿using Microsoft.EntityFrameworkCore;
 
 namespace AutoCore.Game.Entities;
 
 using AutoCore.Database.Char;
 using AutoCore.Database.Char.Models;
+using AutoCore.Game.CloneBases;
 using AutoCore.Game.Managers;
 using AutoCore.Game.Map;
 using AutoCore.Game.Packets.Sector;
@@ -322,5 +323,37 @@ public class Vehicle : SimpleObject
 
             Ghost.SetMaskBits(GhostObject.TargetMask);
         }
+    }
+
+    public static int CalculateMaxHPFromTech(short techLevel)
+    {
+        var t = Math.Max((short)1, techLevel);
+        return 100 + (t - 1) * 3;
+    }
+
+    /// <summary>
+    /// Player HUD health is vehicle HP. Apply Tech-based HP (100 base at Tech=1, +3 per Tech above 1)
+    /// for player-owned vehicles.
+    /// </summary>
+    public void UpdateHPFromOwnerTechLevel()
+    {
+        if (Owner is not Character ownerChar)
+            return;
+
+        var stats = CharacterStatManager.Instance.GetOrLoad(ownerChar.ObjectId.Coid);
+        short tech;
+        lock (stats)
+        {
+            tech = stats.AttributeTech;
+        }
+
+        var newMax = CalculateMaxHPFromTech(tech);
+
+        // Set to full to avoid client/UI desync (e.g., stuck at 1/1).
+        MaxHP = newMax;
+        HP = newMax;
+
+        if (Ghost != null)
+            Ghost.SetMaskBits(GhostObject.HealthMask | GhostObject.HealthMaxMask);
     }
 }

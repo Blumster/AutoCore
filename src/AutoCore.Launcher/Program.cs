@@ -1,8 +1,4 @@
-﻿using System.Diagnostics;
-
-using Microsoft.Extensions.Configuration;
-
-namespace AutoCore.Sector;
+﻿namespace AutoCore.Sector;
 
 using AutoCore.Auth.Config;
 using AutoCore.Auth.Network;
@@ -18,6 +14,8 @@ using AutoCore.Sector.Network;
 using AutoCore.Utils;
 using AutoCore.Utils.Commands;
 using AutoCore.Utils.Server;
+using Microsoft.Extensions.Configuration;
+using System.Diagnostics;
 
 public class Program : ExitableProgram
 {

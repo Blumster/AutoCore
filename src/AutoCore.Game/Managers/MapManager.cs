@@ -35,11 +35,13 @@ public class MapManager : Singleton<MapManager>
         error = null;
 
         if (SectorMaps.ContainsKey(continentId))
-            return true;
+            return true; // Already loaded
 
+        // Check if the continent object exists in the loaded (filtered) database
         var continentObject = AssetManager.Instance.GetContinentObject(continentId);
         if (continentObject == null)
         {
+            // Try to look up from wad.xml for a better error message
             var wadContinent = AssetManager.Instance.GetContinentObjectFromWad(continentId);
             if (wadContinent != null)
             {
@@ -53,6 +55,7 @@ public class MapManager : Singleton<MapManager>
             return false;
         }
 
+        // Check if the map file exists
         var famFileName = $"{continentObject.MapFileName}.fam";
         if (!AssetManager.Instance.HasFileInGLMs(famFileName))
         {
@@ -60,9 +63,17 @@ public class MapManager : Singleton<MapManager>
             return false;
         }
 
-        SectorMaps[continentId] = new SectorMap(continentId);
-        Logger.WriteLog(LogType.Initialize, $"MapManager: Dynamically loaded map {continentId} ({continentObject.DisplayName})");
-        return true;
+        try
+        {
+            SectorMaps[continentId] = new SectorMap(continentId);
+            Logger.WriteLog(LogType.Initialize, $"MapManager: Dynamically loaded map {continentId} ({continentObject.DisplayName})");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"Failed to load map {continentId}: {ex.Message}";
+            return false;
+        }
     }
 
     public SectorMap GetMap(int continentId)
@@ -74,6 +85,50 @@ public class MapManager : Singleton<MapManager>
             return SectorMaps[continentId];
 
         throw new Exception($"Unknown map ({continentId}) requested!");
+    }
+
+    /// <summary>
+    /// Server-side helper used by GM chat commands (e.g. /warp) to transfer a character to another map.
+    /// Mirrors the behavior of <see cref="HandleTransferRequestPacket"/> but returns success/failure.
+    /// </summary>
+    public bool TransferCharacterToMap(Character character, int continentId)
+    {
+        try
+        {
+            if (character == null || character.OwningConnection == null)
+                return false;
+
+            if (!TrySetupMap(continentId, out _))
+                return false;
+
+            var map = GetMap(continentId);
+            if (map == null)
+                return false;
+
+            var mapInfoPacket = new MapInfoPacket();
+            map.Fill(mapInfoPacket);
+
+            character.OwningConnection.ResetGhosting();
+            character.OwningConnection.SendGamePacket(mapInfoPacket, skipOpcode: true);
+
+            character.SetMap(map);
+            character.Position = map.MapData.EntryPoint.ToVector3();
+            character.Rotation = Quaternion.Default;
+
+            if (character.CurrentVehicle != null)
+            {
+                character.CurrentVehicle.SetMap(map);
+                character.CurrentVehicle.Position = character.Position;
+                character.CurrentVehicle.Rotation = character.Rotation;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.WriteLog(LogType.Error, $"TransferCharacterToMap failed: {ex.Message}");
+            return false;
+        }
     }
 
     public void HandleTransferRequestPacket(Character character, BinaryReader reader)

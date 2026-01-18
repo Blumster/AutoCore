@@ -11,6 +11,7 @@ public class WorldDBLoader
     public IDictionary<Tuple<int, byte>, ContinentArea> ContinentAreas { get; set; }
     public IDictionary<int, ContinentObject> ContinentObjects { get; set; }
     public IDictionary<byte, ExperienceLevel> ExperienceLevels { get; set; }
+    public IDictionary<byte, uint> CreatureExperienceLevels { get; set; }
 
     public bool Load()
     {

@@ -13,6 +13,7 @@ public class Creature : SimpleObject
     public Vector3 AngularVelocity { get; private set; }
     public Vector3 TargetPosition { get; private set; }
     public long SpawnOwner { get; set; }
+    public byte Level { get; set; } = 1;
 
     public Creature()
         : base(GraphicsObjectType.GraphicsPhysics)
@@ -21,6 +22,8 @@ public class Creature : SimpleObject
 
     public override Creature GetAsCreature() => this;
     public override Creature GetSuperCreature() => this;
+
+    public virtual byte GetLevel() => Level;
 
     public override void WriteToPacket(CreateSimpleObjectPacket packet)
     {
