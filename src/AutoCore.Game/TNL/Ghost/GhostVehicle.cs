@@ -5,6 +5,7 @@ using TNL.Utils;
 namespace AutoCore.Game.TNL.Ghost;
 
 using AutoCore.Game.Entities;
+using AutoCore.Game.Managers;
 
 public class GhostVehicle : GhostObject
 {
@@ -350,17 +351,30 @@ public class GhostVehicle : GhostObject
 
         if (stream.WriteFlag((updateMask & ShieldMaxMask) != 0))
         {
-            stream.WriteBits(32, BitConverter.GetBytes(100)); // MaxShield
+            stream.WriteBits(32, BitConverter.GetBytes(parentVehicle.MaxShield)); // Max Shield
         }
 
         if (stream.WriteFlag((updateMask & ShieldMask) != 0))
         {
-            stream.WriteBits(32, BitConverter.GetBytes(0)); // Shield
+            stream.WriteBits(32, BitConverter.GetBytes(parentVehicle.CurrentShield)); // Current SHield
         }
 
-        if (stream.WriteFlag((updateMask & PowerMask) != 0)) // TODO
+        // Mana/Power implementation
+        // Note: MaxMana is not known to be a part of the ghostvehicle packet. 
+        // Instead, it is managed and replicated by CharacterLevelManager and CharacterLevelPacket
+        if (stream.WriteFlag((updateMask & PowerMask) != 0))
         {
-            stream.WriteBits(32, BitConverter.GetBytes(100)); // Power
+            var currentMana = 0;
+            if (owner is Character ownerChar)
+            {
+                var state = CharacterLevelManager.Instance.GetOrCreate(ownerChar.ObjectId.Coid);
+                lock (state)
+                {
+                    currentMana = state.CurrentMana;
+                }
+            }
+
+            stream.WriteBits(32, BitConverter.GetBytes(currentMana)); // Current Mana/Power
         }
 
         if (stream.WriteFlag((updateMask & TokenMask) != 0))

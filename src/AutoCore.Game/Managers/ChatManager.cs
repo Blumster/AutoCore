@@ -1,10 +1,12 @@
 ﻿namespace AutoCore.Game.Managers;
 
+using System.Linq;
 using AutoCore.Game.Constants;
 using AutoCore.Game.Entities;
 using AutoCore.Game.Packets.Global;
 using AutoCore.Game.Packets.Sector;
 using AutoCore.Game.TNL;
+using AutoCore.Game.TNL.Ghost;
 using AutoCore.Utils;
 using AutoCore.Utils.Memory;
 
@@ -82,6 +84,119 @@ public class ChatManager : Singleton<ChatManager>
 
         switch (parts[0])
         {
+            case "/hp":
+            {
+                if (character?.CurrentVehicle == null)
+                {
+                    respPacket.Message = "No active character/vehicle.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !int.TryParse(parts[1], out var hp))
+                {
+                    respPacket.Message = "Usage: /hp <value>";
+                    break;
+                }
+
+                character.CurrentVehicle.SetCurrentHP(hp);
+
+                break;
+            }
+
+            case "/mhp":
+            {
+                if (character?.CurrentVehicle == null)
+                {
+                    respPacket.Message = "No active character/vehicle.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !int.TryParse(parts[1], out var maxHp))
+                {
+                    respPacket.Message = "Usage: /mhp <value>";
+                    break;
+                }
+
+                character.CurrentVehicle.SetMaximumHP(maxHp);
+
+                break;
+            }
+
+            case "/shield":
+            {
+                if (character?.CurrentVehicle == null)
+                {
+                    respPacket.Message = "No active character/vehicle.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !int.TryParse(parts[1], out var shield))
+                {
+                    respPacket.Message = "Usage: /shield <value>";
+                    break;
+                }
+
+                character.CurrentVehicle.SetCurrentShield(shield);
+
+                break;
+            }
+
+            case "/mshield":
+            {
+                if (character?.CurrentVehicle == null)
+                {
+                    respPacket.Message = "No active character/vehicle.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !int.TryParse(parts[1], out var maxShield))
+                {
+                    respPacket.Message = "Usage: /mshield <value>";
+                    break;
+                }
+
+                character.CurrentVehicle.SetMaximumShield(maxShield);
+                break;
+            }
+
+            case "/power":
+            {
+                if (character == null)
+                {
+                    respPacket.Message = "No active character.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !short.TryParse(parts[1], out var power))
+                {
+                    respPacket.Message = "Usage: /power <value>";
+                    break;
+                }
+
+                CharacterLevelManager.Instance.SetCurrentMana(character, power);
+
+
+                break;
+            }
+
+            case "/mpower":
+            {
+                if (character == null)
+                {
+                    respPacket.Message = "No active character.";
+                    break;
+                }
+
+                if (parts.Length < 2 || !short.TryParse(parts[1], out var maxPower))
+                {
+                    respPacket.Message = "Usage: /mpower <value>";
+                    break;
+                }
+
+                CharacterLevelManager.Instance.SetMaxMana(character, maxPower);
+                break;
+            }
+
             case "/loot":
                 if (parts.Length < 2)
                 {
@@ -123,6 +238,55 @@ public class ChatManager : Singleton<ChatManager>
                         connection.SendGamePacket(createPacket);
                     }
                 }
+                break;
+
+            case "/warp":
+                if (character == null)
+                {
+                    respPacket.Message = "Unable to warp - character not loaded.";
+                    break;
+                }
+
+                if (parts.Length < 2)
+                {
+                    respPacket.Message = "Invalid warp command! Usage: /warp {mapid}";
+                    break;
+                }
+
+                if (int.TryParse(parts[1], out var mapId))
+                {
+                    var continentObject = AssetManager.Instance.GetContinentObject(mapId);
+                    if (continentObject == null)
+                    {
+                        respPacket.Message = $"Map ID {mapId} does not exist!";
+                        break;
+                    }
+
+                    MapManager.Instance.WarpCharacterToMap(character, mapId);
+                    respPacket.Message = $"Warping to {continentObject.DisplayName} (ID: {mapId})...";
+                }
+                else
+                {
+                    respPacket.Message = $"Invalid map ID: {parts[1]}";
+                }
+                break;
+
+            case "/maps":
+                var maps = AssetManager.Instance.GetContinentObjects().OrderBy(m => m.Id).ToList();
+                if (maps.Count == 0)
+                {
+                    respPacket.Message = "No maps available.";
+                    break;
+                }
+
+                var mapList = new System.Text.StringBuilder();
+                mapList.AppendLine("Available Maps:");
+                foreach (var map in maps)
+                {
+                    mapList.AppendLine($"  ID: {map.Id} - {map.DisplayName ?? map.MapFileName}");
+                }
+
+                respPacket.Message = mapList.ToString().TrimEnd();
                 break;
 
             default:

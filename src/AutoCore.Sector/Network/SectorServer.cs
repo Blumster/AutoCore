@@ -13,6 +13,7 @@ using System.Net;
 public partial class SectorServer : BaseServer, ILoopable
 {
     public const int MainLoopTime = 100; // Milliseconds
+    private const int ManaRegenTickMs = 1000;
 
     public SectorConfig Config { get; private set; } = new();
     public IPAddress PublicAddress { get; private set; }
@@ -21,6 +22,7 @@ public partial class SectorServer : BaseServer, ILoopable
     public override bool IsRunning => Loop != null && Loop.Running;
     public TNLInterface Interface { get; private set; }
     private readonly object _interfaceLock = new();
+    private long _regenTimer = 0;
 
     public SectorServer()
         : base("Sector")
@@ -59,6 +61,24 @@ public partial class SectorServer : BaseServer, ILoopable
                 return;
 
             Interface.Pulse();
+        }
+
+        // Regeneration happens every second (1000ms)
+        _regenTimer += delta;
+        if (_regenTimer >= ManaRegenTickMs)
+        {
+            var ticks = _regenTimer / ManaRegenTickMs;
+            _regenTimer %= ManaRegenTickMs;
+            var deltaMs = ticks * ManaRegenTickMs;
+
+            // Regenerate shield only for vehicles that need it (not at full shield)
+            foreach (var vehicle in ObjectManager.Instance.GetVehiclesNeedingShieldRegen())
+            {
+                vehicle.RegenerateShield();
+            }
+
+            // Regenerate mana only for characters that need it (not at full mana)
+            CharacterLevelManager.Instance.RegenerateManaForActiveCharacters(deltaMs);
         }
     }
 
